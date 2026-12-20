@@ -1,0 +1,3998 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Forge Symphony 3D</title>
+
+  <!-- YouTube Playables SDK v1 MUST load before any game code -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: rgba(16, 11, 9, 0.84);
+      --bg-plate: rgba(20, 14, 11, 0.78);
+      --border-bronze: rgba(222, 140, 62, 0.42);
+      --border-bright: rgba(255, 190, 96, 0.82);
+      --ember: #ff8c2e;
+      --gold: #ffd166;
+      --cream: #f5e9d6;
+      --muted: #bfa890;
+      --danger: #ff4a3a;
+      --quench: #58d8ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0b0807;
+      color: var(--cream);
+      font-family: 'Spectral', Georgia, serif;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------- TITLE OVERLAY ---------- */
+    #title-overlay {
+      justify-content: space-between;
+      align-items: center;
+      background: radial-gradient(ellipse at 50% 62%, rgba(12, 8, 6, 0.08) 0%, rgba(10, 6, 5, 0.72) 100%);
+    }
+
+    .title-top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .title-hero {
+      text-align: center;
+      margin-top: -12px;
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.9);
+    }
+
+    .title-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      color: var(--ember);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.02;
+      background: linear-gradient(180deg, #fff4df 0%, #ffb75e 62%, #d96b1f 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 16px rgba(255, 118, 28, 0.38));
+    }
+
+    .title-sub {
+      margin: 8px 0 0;
+      font-size: 16px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .title-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      pointer-events: auto;
+    }
+
+    .metal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: var(--bg-plate);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--cream);
+    }
+
+    .metal-chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .forge-btn {
+      pointer-events: auto;
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: linear-gradient(180deg, rgba(44, 28, 19, 0.92), rgba(22, 14, 10, 0.95));
+      border: 1px solid var(--border-bronze);
+      padding: 11px 20px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .forge-btn:hover {
+      border-color: var(--border-bright);
+      box-shadow: 0 0 18px rgba(255, 140, 46, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .forge-btn:active {
+      transform: translateY(1px);
+    }
+
+    .forge-btn.primary {
+      font-size: 16px;
+      padding: 14px 40px;
+      color: #160c06;
+      background: linear-gradient(180deg, #ffd17a 0%, #f0892a 60%, #c95814 100%);
+      border-color: #ffe2a8;
+      box-shadow: 0 0 26px rgba(255, 134, 38, 0.55);
+    }
+
+    .forge-btn.primary:hover {
+      box-shadow: 0 0 34px rgba(255, 168, 68, 0.78);
+    }
+
+    .forge-btn.compact {
+      padding: 7px 12px;
+      font-size: 11px;
+    }
+
+    /* ---------- HUD OVERLAY ---------- */
+    #hud-overlay {
+      justify-content: space-between;
+    }
+
+    .hud-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: var(--bg-plate);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      padding: 9px 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-left {
+      justify-self: start;
+      min-width: 165px;
+    }
+
+    .hud-track-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hud-metal {
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+
+    .hud-bpm {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      margin-top: 7px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e86b1a, #ffd166);
+      transition: width 0.1s linear;
+    }
+
+    .hud-center {
+      justify-self: center;
+      min-width: 210px;
+      text-align: center;
+    }
+
+    .quality-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    .quality-val {
+      font-size: 16px;
+      color: var(--gold);
+    }
+
+    .quality-bar {
+      height: 8px;
+      position: relative;
+    }
+
+    .quality-threshold {
+      position: absolute;
+      left: 40%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    #hud-quality-fill.danger {
+      background: linear-gradient(90deg, #b81d13, #ff4a3a);
+    }
+
+    #hud-quality-fill.radiant {
+      background: linear-gradient(90deg, #ff9933, #fff0a8);
+      box-shadow: 0 0 12px rgba(255, 215, 110, 0.8);
+    }
+
+    .hud-right {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-stats {
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .stat-block {
+      text-align: right;
+    }
+
+    .stat-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      color: var(--cream);
+    }
+
+    #hud-combo.surge {
+      color: var(--gold);
+      text-shadow: 0 0 14px rgba(255, 196, 66, 0.9);
+    }
+
+    .hud-mid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .surge-banner {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      color: #1c0f04;
+      background: linear-gradient(90deg, #ffb347, #fff1a8, #ffb347);
+      padding: 4px 16px;
+      border-radius: 2px;
+      box-shadow: 0 0 22px rgba(255, 185, 64, 0.85);
+    }
+
+    .action-hint {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      padding: 5px 14px;
+      background: rgba(16, 11, 9, 0.72);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      color: var(--cream);
+    }
+
+    .action-hint.hold {
+      border-color: var(--quench);
+      color: var(--quench);
+    }
+
+    .action-hint.swipe {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .judgment-popup {
+      position: fixed;
+      left: 50%;
+      top: 34%;
+      transform: translate(-50%, -50%) scale(0.82);
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: clamp(24px, 4vw, 38px);
+      letter-spacing: 0.14em;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95);
+      transition: transform 0.14s ease-out, opacity 0.2s ease;
+      z-index: 20;
+    }
+
+    .judgment-popup.show {
+      opacity: 1;
+      transform: translate(-50%, -58%) scale(1.0);
+    }
+
+    .judgment-popup.perfect { color: #ffe07d; text-shadow: 0 0 22px rgba(255, 190, 60, 0.9); }
+    .judgment-popup.good { color: #ff9c4a; }
+    .judgment-popup.miss { color: #ff4f42; }
+    .judgment-popup.quench { color: #7be8ff; text-shadow: 0 0 22px rgba(88, 216, 255, 0.9); }
+    .judgment-popup.surge { color: #fff6c4; text-shadow: 0 0 28px rgba(255, 196, 60, 1); }
+
+    /* ---------- MODALS (METAL SELECT & LEADERBOARD) ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 5, 4, 0.74);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      width: min(640px, 96vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(28, 19, 14, 0.97), rgba(15, 10, 8, 0.98));
+      border: 1px solid var(--border-bronze);
+      border-radius: 4px;
+      padding: 20px 22px;
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(222, 140, 62, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .metal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .metal-card {
+      text-align: left;
+      background: rgba(34, 23, 17, 0.85);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      padding: 14px 16px;
+      color: var(--cream);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .metal-card:hover, .metal-card.selected {
+      border-color: var(--border-bright);
+      background: rgba(48, 31, 21, 0.92);
+      transform: translateY(-2px);
+    }
+
+    .metal-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .metal-card-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .metal-card-bpm {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .metal-card-blade {
+      font-size: 14px;
+      color: var(--cream);
+      margin: 4px 0 8px;
+    }
+
+    .metal-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .rank-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--cream);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rank-S { background: linear-gradient(135deg, #ffd166, #ff8c2e); color: #190d04; }
+    .rank-A { background: rgba(124, 181, 232, 0.28); color: #9cd4ff; border: 1px solid #7cb5e8; }
+    .rank-B { background: rgba(216, 155, 72, 0.25); color: #f0bc72; }
+    .rank-C { background: rgba(180, 160, 140, 0.2); color: #d5c2ae; }
+    .rank-SHATTERED { background: rgba(255, 74, 58, 0.25); color: #ff7b70; }
+
+    .lb-total-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 10px 14px;
+      background: rgba(255, 140, 46, 0.12);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      margin-bottom: 12px;
+      font-family: 'SpaceMono', monospace;
+    }
+
+    .lb-row {
+      display: grid;
+      grid-template-columns: 36px 1fr auto auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+    }
+
+    .lb-idx { color: var(--muted); }
+    .lb-metal { font-family: 'Spectral', serif; font-size: 15px; font-weight: 700; }
+    .lb-acc { color: var(--gold); }
+    .lb-score { text-align: right; color: var(--cream); }
+
+    .empty-msg {
+      text-align: center;
+      padding: 18px 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* ---------- WEAPON WALL OVERLAY ---------- */
+    #wall-overlay {
+      justify-content: space-between;
+    }
+
+    .wall-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .wall-heading {
+      background: var(--bg-plate);
+      border: 1px solid var(--border-bronze);
+      padding: 9px 16px;
+      border-radius: 3px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .wall-heading h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+
+    .wall-subtitle {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      letter-spacing: 0.04em;
+    }
+
+    .wall-mid {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 12px 0;
+      pointer-events: none;
+    }
+
+    .blade-inspect-card {
+      pointer-events: auto;
+      width: min(330px, 92vw);
+      background: linear-gradient(180deg, rgba(28, 19, 14, 0.94), rgba(14, 9, 7, 0.96));
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), 0 0 24px rgba(255, 168, 68, 0.16);
+    }
+
+    .inspect-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(222, 140, 62, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .inspect-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 3px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .inspect-title-wrap {
+      min-width: 0;
+    }
+
+    .inspect-title {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.15;
+      color: var(--gold);
+    }
+
+    .inspect-meta {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .inspect-finish {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(255, 190, 96, 0.12);
+      border: 1px solid rgba(255, 190, 96, 0.32);
+      border-radius: 2px;
+      padding: 4px 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .inspect-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .inspect-stat {
+      background: rgba(12, 8, 6, 0.74);
+      border: 1px solid rgba(222, 140, 62, 0.25);
+      border-radius: 3px;
+      padding: 7px 9px;
+    }
+
+    .inspect-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 16px;
+      color: var(--cream);
+      margin-top: 2px;
+    }
+
+    .inspect-hint {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .inspect-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .inspect-actions .forge-btn {
+      flex: 1;
+      text-align: center;
+      padding: 6px 5px;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .inspect-actions .forge-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .wall-bottom {
+      pointer-events: auto;
+      background: var(--bg-plate);
+      border: 1px solid var(--border-bronze);
+      border-radius: 4px;
+      padding: 12px 14px;
+      max-height: 24dvh;
+      overflow-y: auto;
+    }
+
+    .wall-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .wall-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      text-align: left;
+      color: var(--cream);
+      background: rgba(14, 10, 8, 0.78);
+      border: 1px solid rgba(222, 140, 62, 0.30);
+      border-radius: 3px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+    }
+
+    .wall-chip:hover {
+      border-color: var(--border-bright);
+      background: rgba(42, 27, 18, 0.90);
+      transform: translateY(-1px);
+    }
+
+    .wall-chip.active {
+      border-color: var(--gold);
+      background: rgba(58, 36, 20, 0.94);
+      box-shadow: 0 0 14px rgba(255, 190, 96, 0.32);
+    }
+
+    .wall-chip-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .wall-chip-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* ---------- TRACK SUMMARY OVERLAY ---------- */
+    #summary-overlay {
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 5, 4, 0.68);
+      pointer-events: auto;
+    }
+
+    .summary-card {
+      width: min(500px, 94vw);
+      background: linear-gradient(180deg, rgba(28, 19, 14, 0.96), rgba(14, 9, 7, 0.98));
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 14px 48px rgba(0, 0, 0, 0.85);
+    }
+
+    .summary-rank {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 68px;
+      border-radius: 4px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 36px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .summary-title {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .summary-sub {
+      margin: 6px 0 18px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .summary-stat {
+      background: rgba(12, 8, 6, 0.72);
+      border: 1px solid rgba(222, 140, 62, 0.28);
+      padding: 10px;
+      border-radius: 3px;
+    }
+
+    .summary-stat-val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: var(--cream);
+      margin-top: 2px;
+    }
+
+    /* ---------- HEAT GAUGE & CONTRACT BADGES ---------- */
+    .heat-wrap {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 160, 70, 0.18);
+    }
+
+    .heat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #ffb87a;
+    }
+
+    #hud-heat-fill {
+      background: linear-gradient(90deg, #ff4518, #ff9922, #ffe580);
+    }
+
+    #hud-heat-fill.cold {
+      background: linear-gradient(90deg, #3c7cff, #72d4ff);
+      box-shadow: 0 0 10px rgba(90, 190, 255, 0.8);
+    }
+
+    .title-top-bar {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge-pill {
+      pointer-events: auto;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(28, 18, 12, 0.86);
+      border: 1px solid rgba(255, 190, 96, 0.45);
+      border-radius: 3px;
+      padding: 6px 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-panel.wide {
+      width: min(820px, 96vw);
+    }
+
+    .tier-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tier-tab {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 6px 10px;
+      background: rgba(24, 16, 12, 0.86);
+      border: 1px solid rgba(222, 140, 62, 0.32);
+      border-radius: 3px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tier-tab.active, .tier-tab:hover {
+      border-color: var(--border-bright);
+      color: var(--gold);
+      background: rgba(54, 34, 20, 0.94);
+    }
+
+    .level-progress-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--cream);
+      background: rgba(255, 140, 46, 0.10);
+      border: 1px solid rgba(222, 140, 62, 0.30);
+      border-radius: 3px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+      gap: 8px;
+    }
+
+    .level-card {
+      text-align: left;
+      background: rgba(30, 20, 15, 0.88);
+      border: 1px solid rgba(222, 140, 62, 0.30);
+      border-radius: 3px;
+      padding: 9px 10px;
+      color: var(--cream);
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.12s ease;
+    }
+
+    .level-card:hover:not(:disabled) {
+      border-color: var(--border-bright);
+      transform: translateY(-1px);
+      background: rgba(48, 30, 20, 0.95);
+    }
+
+    .level-card.current {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(255, 190, 96, 0.28);
+    }
+
+    .level-card:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .level-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    .level-card-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+      margin-bottom: 5px;
+    }
+
+    .level-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .contracts-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .contract-card {
+      text-align: left;
+      background: linear-gradient(180deg, rgba(36, 23, 17, 0.94), rgba(20, 13, 10, 0.96));
+      border: 1px solid rgba(222, 140, 62, 0.38);
+      border-radius: 4px;
+      padding: 14px 16px;
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .contract-card.completed {
+      border-color: rgba(255, 209, 102, 0.72);
+    }
+
+    .contract-card.locked {
+      opacity: 0.52;
+    }
+
+    .contract-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .contract-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .contract-patron {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .contract-desc {
+      font-size: 13px;
+      color: #d6c4b0;
+      line-height: 1.35;
+    }
+
+    .contract-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .cond-pill {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 190, 96, 0.25);
+      color: var(--cream);
+    }
+
+    .cond-pill.heat {
+      background: rgba(255, 74, 42, 0.18);
+      border-color: rgba(255, 102, 68, 0.55);
+      color: #ff9a7a;
+    }
+
+    .cond-pill.exotic {
+      background: rgba(162, 98, 255, 0.2);
+      border-color: rgba(186, 136, 255, 0.55);
+      color: #d8beff;
+    }
+
+    .contract-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--gold);
+    }
+
+    .summary-award {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #1b0f05;
+      background: linear-gradient(90deg, #ffca62, #fff0a6, #ffca62);
+      padding: 6px 12px;
+      border-radius: 3px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    .exotic-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      padding: 2px 5px;
+      border-radius: 2px;
+      background: rgba(179, 136, 255, 0.22);
+      border: 1px solid rgba(179, 136, 255, 0.55);
+      color: #e4d1ff;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .gold-pill {
+      pointer-events: auto;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #ffe28a;
+      background: rgba(34, 24, 12, 0.88);
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      border-radius: 3px;
+      padding: 6px 11px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
+    }
+
+    .hud-apprentices-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .apprentice-hud-chip {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 2px;
+      background: rgba(20, 14, 10, 0.85);
+      border: 1px solid rgba(255, 190, 96, 0.35);
+      color: var(--cream);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .apprentice-hud-chip.pulse {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(255, 190, 96, 0.78);
+      transform: scale(1.05);
+    }
+
+    /* ---------- RUNE ENGRAVING STATION OVERLAY ---------- */
+    #engrave-overlay {
+      justify-content: space-between;
+    }
+
+    .engrave-dock {
+      pointer-events: auto;
+      width: min(760px, 96vw);
+      margin: 0 auto;
+      background: linear-gradient(180deg, rgba(26, 17, 13, 0.92), rgba(14, 9, 7, 0.96));
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.8);
+    }
+
+    .engrave-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .engrave-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .engrave-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .rune-swatch {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 3px;
+      background: rgba(18, 12, 9, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--cream);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .rune-swatch .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .rune-swatch.active, .rune-swatch:hover {
+      border-color: var(--gold);
+      background: rgba(46, 29, 18, 0.95);
+      transform: translateY(-1px);
+    }
+
+    .inspect-runes {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #ffd996;
+      background: rgba(255, 140, 46, 0.12);
+      border: 1px solid rgba(255, 168, 76, 0.32);
+      border-radius: 2px;
+      padding: 4px 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    /* ---------- APPRENTICES & ACOUSTICS MODAL ---------- */
+    .acoustics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .acoustic-card {
+      text-align: left;
+      background: rgba(26, 18, 13, 0.9);
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-radius: 3px;
+      padding: 10px 12px;
+      color: var(--cream);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .acoustic-card.active, .acoustic-card:hover {
+      border-color: var(--gold);
+      background: rgba(52, 33, 21, 0.95);
+    }
+
+    .acoustic-card-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .acoustic-card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    .apprentice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .apprentice-card {
+      background: linear-gradient(180deg, rgba(34, 23, 17, 0.94), rgba(18, 12, 9, 0.97));
+      border: 1px solid rgba(222, 140, 62, 0.36);
+      border-radius: 4px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .apprentice-card.assigned {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(255, 190, 96, 0.22);
+    }
+
+    .apprentice-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .apprentice-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .apprentice-role {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .apprentice-perk {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: #ffd88a;
+      background: rgba(255, 168, 68, 0.10);
+      border: 1px solid rgba(255, 180, 88, 0.26);
+      border-radius: 2px;
+      padding: 5px 8px;
+    }
+
+    .apprentice-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--gold);
+    }
+
+    .section-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--ember);
+      margin: 8px 0 8px;
+      text-transform: uppercase;
+    }
+
+    .title-badge-pill {
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+
+    .title-badge-pill:hover {
+      border-color: var(--gold);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .title-badge-pill.legendary {
+      background: linear-gradient(180deg, rgba(64, 42, 16, 0.92), rgba(32, 20, 10, 0.95));
+      border-color: var(--gold);
+      color: #fff0b3;
+      box-shadow: 0 0 16px rgba(255, 196, 68, 0.36);
+    }
+
+    /* ---------- APPRENTICE TASK SELECTOR ---------- */
+    .task-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .task-btn {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      padding: 6px 4px;
+      border-radius: 3px;
+      background: rgba(16, 11, 8, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .task-btn:hover {
+      border-color: var(--border-bright);
+      color: var(--cream);
+    }
+
+    .task-btn.active {
+      background: rgba(58, 36, 18, 0.96);
+      border-color: var(--gold);
+      color: var(--gold);
+      box-shadow: 0 0 10px rgba(255, 190, 96, 0.25);
+    }
+
+    /* ---------- RIVALRY CONTESTS UI & LIVE HUD ---------- */
+    .rivalry-matchup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(255, 140, 46, 0.08);
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-radius: 3px;
+      margin-bottom: 12px;
+    }
+
+    .matchup-slot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .matchup-label {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .matchup-select {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      background: rgba(18, 12, 9, 0.96);
+      color: var(--gold);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      padding: 5px 8px;
+      cursor: pointer;
+    }
+
+    .rivalry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .rivalry-card {
+      background: linear-gradient(180deg, rgba(38, 22, 18, 0.95), rgba(18, 11, 9, 0.97));
+      border: 1px solid rgba(222, 140, 62, 0.42);
+      border-radius: 4px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rivalry-card.won {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.2);
+    }
+
+    .hud-rivalry-bar {
+      margin: 10px auto 0;
+      width: min(540px, 94vw);
+      background: rgba(18, 12, 9, 0.88);
+      border: 1px solid var(--border-bright);
+      border-radius: 4px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72);
+    }
+
+    .rivalry-hud-top {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: 'SpaceMono', monospace;
+    }
+
+    .rivalry-side {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .rivalry-side.right {
+      text-align: right;
+    }
+
+    .rivalry-side-name {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    .rivalry-side-score {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .rivalry-side.right .rivalry-side-score {
+      color: #ff7e6b;
+    }
+
+    .rivalry-timer {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(255, 140, 46, 0.16);
+      border: 1px solid var(--border-bronze);
+      border-radius: 3px;
+      padding: 3px 10px;
+      text-align: center;
+    }
+
+    .rivalry-timer.urgent {
+      color: #ff6958;
+      border-color: #ff6958;
+      box-shadow: 0 0 12px rgba(255, 74, 58, 0.55);
+    }
+
+    .rivalry-tug-track {
+      width: 100%;
+      height: 7px;
+      background: linear-gradient(90deg, rgba(255, 100, 74, 0.45), rgba(255, 74, 58, 0.78));
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .rivalry-tug-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #ff9d3b, #ffe488);
+      transition: width 0.15s ease-out;
+    }
+
+    .rivalry-tug-mid {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    /* ---------- TITLES & PERKS GRID ---------- */
+    .titles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .title-card {
+      text-align: left;
+      background: rgba(24, 16, 12, 0.9);
+      border: 1px solid rgba(222, 140, 62, 0.32);
+      border-radius: 3px;
+      padding: 9px 11px;
+      color: var(--cream);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .title-card:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(52, 34, 20, 0.94);
+    }
+
+    .title-card.active {
+      border-color: var(--gold);
+      background: rgba(62, 39, 18, 0.95);
+      box-shadow: 0 0 12px rgba(255, 196, 68, 0.25);
+    }
+
+    .title-card:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ---------- MYTHICAL FORGE SPIRIT HUD ---------- */
+    .spirit-hud-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      pointer-events: none;
+    }
+
+    .spirit-channel-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: 'SpaceMono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #1c1005;
+      background: linear-gradient(180deg, #fff0b8 0%, #ffbe4d 60%, #e68a24 100%);
+      border: 1px solid #fff7d6;
+      box-shadow: 0 0 26px rgba(255, 196, 68, 0.72), 0 4px 16px rgba(0, 0, 0, 0.65);
+      animation: spiritPulse 1.3s ease-in-out infinite;
+    }
+
+    .spirit-channel-btn.cool {
+      color: #071924;
+      background: linear-gradient(180deg, #d8fbff 0%, #6ee4ff 60%, #2ab3e6 100%);
+      border-color: #e6fdff;
+      box-shadow: 0 0 26px rgba(88, 216, 255, 0.78), 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+
+    .spirit-channel-btn:hover {
+      transform: scale(1.03);
+    }
+
+    @keyframes spiritPulse {
+      0%, 100% { filter: brightness(1.0); }
+      50% { filter: brightness(1.18); }
+    }
+
+    .spirit-buff-bar {
+      width: min(320px, 86vw);
+      background: rgba(18, 12, 9, 0.88);
+      border: 1px solid rgba(255, 209, 102, 0.78);
+      border-radius: 4px;
+      padding: 6px 12px;
+      box-shadow: 0 0 20px rgba(255, 190, 82, 0.36);
+    }
+
+    .spirit-buff-bar.cool {
+      border-color: rgba(88, 216, 255, 0.84);
+      box-shadow: 0 0 20px rgba(88, 216, 255, 0.38);
+    }
+
+    .spirit-buff-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #ffe28a;
+    }
+
+    .spirit-buff-bar.cool .spirit-buff-head {
+      color: #9af0ff;
+    }
+
+    .spirit-buff-fill {
+      background: linear-gradient(90deg, #ff9922, #ffe888);
+      box-shadow: 0 0 10px rgba(255, 210, 96, 0.75);
+    }
+
+    .spirit-buff-bar.cool .spirit-buff-fill {
+      background: linear-gradient(90deg, #2fb8ff, #a8f6ff);
+      box-shadow: 0 0 10px rgba(88, 216, 255, 0.8);
+    }
+
+    .judgment-popup.spirit {
+      color: #fff2b2;
+      text-shadow: 0 0 28px rgba(255, 206, 84, 0.95);
+    }
+
+    .judgment-popup.spirit-cool {
+      color: #a8f4ff;
+      text-shadow: 0 0 28px rgba(88, 216, 255, 0.95);
+    }
+
+    /* ---------- APPRENTICE CHEER SPEECH BUBBLES ---------- */
+    .cheer-stack {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(360px, calc(100vw - 32px));
+      z-index: 38;
+      pointer-events: none;
+    }
+
+    .cheer-bubble {
+      background: linear-gradient(180deg, rgba(30, 20, 15, 0.95), rgba(16, 10, 8, 0.97));
+      border: 1px solid var(--border-bright);
+      border-left: 4px solid var(--gold);
+      border-radius: 4px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), 0 0 18px rgba(255, 178, 72, 0.18);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .cheer-bubble.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cheer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .cheer-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--gold);
+    }
+
+    .cheer-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .cheer-quote {
+      font-family: 'Spectral', serif;
+      font-style: italic;
+      font-size: 14px;
+      line-height: 1.32;
+      color: var(--cream);
+    }
+
+    /* ---------- APPRENTICE GUILD UPGRADE TREE ---------- */
+    .upgrade-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      background: rgba(255, 168, 68, 0.08);
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-radius: 3px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: #ffe29e;
+    }
+
+    .upgrade-tree-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .upgrade-branch {
+      background: rgba(18, 12, 9, 0.82);
+      border: 1px solid rgba(222, 140, 62, 0.28);
+      border-radius: 4px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upgrade-branch-head {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      padding-bottom: 7px;
+      margin-bottom: 2px;
+    }
+
+    .upgrade-branch-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 1.15;
+    }
+
+    .upgrade-branch-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .upgrade-node {
+      position: relative;
+      background: linear-gradient(180deg, rgba(34, 23, 17, 0.94), rgba(18, 12, 9, 0.97));
+      border: 1px solid rgba(222, 140, 62, 0.32);
+      border-radius: 4px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .upgrade-node.unlocked {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(56, 36, 20, 0.94), rgba(26, 17, 11, 0.97));
+      box-shadow: 0 0 14px rgba(255, 204, 96, 0.18);
+    }
+
+    .upgrade-node.locked {
+      opacity: 0.56;
+    }
+
+    .upgrade-node-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upgrade-node-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--cream);
+    }
+
+    .upgrade-node-summary {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: #ffd88a;
+    }
+
+    .upgrade-node-detail {
+      font-size: 12px;
+      line-height: 1.3;
+      color: #cab8a4;
+    }
+
+    .upgrade-connector {
+      height: 8px;
+      width: 2px;
+      margin: -4px auto;
+      background: rgba(222, 140, 62, 0.36);
+    }
+
+    .upgrade-connector.lit {
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(255, 209, 102, 0.7);
+    }
+
+    /* ---------- ACHIEVEMENT TOAST NOTIFICATIONS ---------- */
+    .achievement-toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      width: min(350px, calc(100vw - 32px));
+      z-index: 48;
+      pointer-events: none;
+    }
+
+    .modal-header .btn-row {
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+
+    .achievement-toast {
+      background: linear-gradient(180deg, rgba(44, 29, 17, 0.97), rgba(18, 12, 8, 0.98));
+      border: 1px solid var(--gold);
+      border-left: 4px solid var(--gold);
+      border-radius: 4px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85), 0 0 24px rgba(255, 200, 82, 0.34);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: translateX(26px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .achievement-toast.show {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .achievement-toast.tier-legendary {
+      border-color: #ffe888;
+      border-left-color: #c699ff;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.88), 0 0 28px rgba(198, 153, 255, 0.44);
+    }
+
+    .achievement-toast-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      background: rgba(255, 204, 96, 0.16);
+      border: 1px solid rgba(255, 204, 96, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .achievement-toast-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .achievement-toast-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      color: var(--ember);
+      text-transform: uppercase;
+    }
+
+    .achievement-toast-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--gold);
+      line-height: 1.2;
+      margin-top: 1px;
+    }
+
+    .achievement-toast-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--cream);
+      margin-top: 2px;
+    }
+
+    /* ---------- MASTER SMITH TROPHY ROOM ---------- */
+    .trophy-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .trophy-stat-box {
+      background: rgba(22, 14, 10, 0.9);
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-radius: 3px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .trophy-stat-num {
+      font-family: 'SpaceMono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(242px, 1fr));
+      gap: 10px;
+    }
+
+    .trophy-plaque {
+      background: linear-gradient(180deg, rgba(28, 19, 14, 0.92), rgba(16, 11, 8, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0.64;
+    }
+
+    .trophy-plaque.unlocked {
+      opacity: 1;
+      border-color: rgba(255, 196, 86, 0.62);
+      background: linear-gradient(180deg, rgba(46, 30, 18, 0.95), rgba(20, 13, 9, 0.97));
+      box-shadow: 0 0 18px rgba(255, 186, 72, 0.16);
+    }
+
+    .trophy-plaque.unlocked.tier-legendary {
+      border-color: #d7b2ff;
+      background: linear-gradient(180deg, rgba(44, 28, 56, 0.92), rgba(20, 12, 24, 0.97));
+      box-shadow: 0 0 22px rgba(192, 138, 255, 0.24);
+    }
+
+    .trophy-plaque.unlocked.tier-gold {
+      border-color: var(--gold);
+    }
+
+    .trophy-plaque.unlocked.tier-silver {
+      border-color: #b8cde0;
+    }
+
+    .trophy-plaque.unlocked.tier-bronze {
+      border-color: #d98c54;
+    }
+
+    .trophy-plaque-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .trophy-emblem {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      background: rgba(12, 8, 6, 0.85);
+      border: 1px solid rgba(255, 190, 96, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .trophy-plaque.unlocked .trophy-emblem {
+      color: var(--gold);
+      border-color: var(--gold);
+      background: rgba(255, 196, 82, 0.14);
+      box-shadow: 0 0 12px rgba(255, 196, 82, 0.26);
+    }
+
+    .trophy-plaque.unlocked.tier-legendary .trophy-emblem {
+      color: #e4c6ff;
+      border-color: #c699ff;
+      background: rgba(179, 136, 255, 0.18);
+    }
+
+    .trophy-plaque-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--cream);
+      line-height: 1.15;
+    }
+
+    .trophy-plaque.unlocked .trophy-plaque-name {
+      color: var(--gold);
+    }
+
+    .trophy-plaque.unlocked.tier-legendary .trophy-plaque-name {
+      color: #f0dcff;
+    }
+
+    .trophy-plaque-tier {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .trophy-plaque-desc {
+      font-size: 12px;
+      color: #cdbba7;
+      line-height: 1.32;
+    }
+
+    .trophy-plaque-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .trophy-plaque.unlocked .trophy-plaque-foot {
+      color: #ffe29e;
+    }
+
+    .legendary-vault-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .legendary-vault-card {
+      background: linear-gradient(180deg, rgba(40, 26, 18, 0.95), rgba(18, 12, 9, 0.98));
+      border: 1px solid rgba(255, 204, 96, 0.58);
+      border-radius: 4px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 0 18px rgba(255, 186, 72, 0.14);
+    }
+
+    .legendary-vault-card.tight {
+      border-color: #d7b2ff;
+      box-shadow: 0 0 20px rgba(179, 136, 255, 0.22);
+    }
+
+    .master-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .overlay { padding: 12px; }
+      .hud-top { grid-template-columns: 1fr 1fr; }
+      .hud-center { grid-column: 1 / -1; order: 3; width: 100%; }
+      .hud-left { min-width: 0; }
+      .hud-stats { gap: 10px; }
+      .stat-value { font-size: 15px; }
+      .forge-btn { padding: 9px 14px; font-size: 11px; }
+      .forge-btn.primary { padding: 12px 32px; font-size: 15px; }
+      .title-top-bar { flex-wrap: wrap; gap: 6px; }
+      .task-selector { grid-template-columns: repeat(2, 1fr); }
+      .upgrade-tree-grid { grid-template-columns: 1fr; }
+      .trophy-summary-bar { grid-template-columns: repeat(2, 1fr); }
+      .cheer-stack { left: 12px; bottom: 12px; width: calc(100vw - 24px); }
+      .achievement-toast-stack { bottom: 12px; right: 12px; width: calc(100vw - 24px); }
+      .visitor-banner { top: 96px; flex-direction: column; align-items: stretch; gap: 8px; }
+    }
+
+    /* ---------- TRAVELING MASTER ARTISAN VISITOR BANNER ---------- */
+    .visitor-banner {
+      position: fixed;
+      left: 50%;
+      top: 58px;
+      transform: translateX(-50%);
+      width: min(860px, calc(100vw - 32px));
+      background: linear-gradient(180deg, rgba(34, 21, 14, 0.94), rgba(15, 10, 8, 0.97));
+      border: 1px solid var(--gold);
+      border-left: 4px solid var(--gold);
+      border-radius: 4px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 22px rgba(255, 190, 82, 0.22);
+      pointer-events: auto;
+      z-index: 26;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 14px;
+      animation: visitorSlideIn 0.28s ease-out;
+    }
+
+    @keyframes visitorSlideIn {
+      from { opacity: 0; transform: translate(-50%, -14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .visitor-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 215px;
+      flex-shrink: 0;
+    }
+
+    .visitor-crest {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      background: rgba(255, 196, 82, 0.14);
+      border: 1px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--gold);
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(255, 186, 72, 0.28);
+    }
+
+    .visitor-id-block {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .visitor-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.13em;
+      color: var(--ember);
+      text-transform: uppercase;
+    }
+
+    .visitor-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 17px;
+      line-height: 1.15;
+      color: var(--gold);
+    }
+
+    .visitor-role {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      color: #d6c3ae;
+      margin-top: 1px;
+    }
+
+    .visitor-quote {
+      display: none;
+    }
+
+    .visitor-race-box {
+      flex: 1;
+      min-width: 220px;
+      background: rgba(10, 7, 5, 0.72);
+      border: 1px solid rgba(222, 140, 62, 0.32);
+      border-radius: 3px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .visitor-weapon-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #ffe29e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .visitor-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .visitor-rewards {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      color: #ffd88a;
+      margin-top: 1px;
+    }
+
+    .visitor-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+      min-width: 132px;
+    }
+
+    .visitor-actions-sub {
+      display: flex;
+      gap: 5px;
+    }
+
+    .visitor-actions-sub .forge-btn.compact {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 10px;
+    }
+
+    .visitor-actions .forge-btn.primary {
+      padding: 8px 14px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+    }
+
+    .visitor-btn-pulse {
+      border-color: var(--gold) !important;
+      color: #ffe8a6 !important;
+      box-shadow: 0 0 14px rgba(255, 196, 78, 0.38);
+    }
+
+    .rivalry-target-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #f3d9a8;
+    }
+
+    .rivalry-target-row .met {
+      color: #7ef2a6;
+    }
+
+    .rivalry-target-row .warn {
+      color: #ff8e66;
+    }
+
+    .acoustics-live-readout {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      background: rgba(255, 168, 68, 0.08);
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-radius: 3px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      color: #ffe29e;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    /* ---------- MIDNIGHT METEOR SHOWER BANNER ---------- */
+    .meteor-banner {
+      pointer-events: auto;
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, 94vw);
+      background: linear-gradient(135deg, rgba(16, 18, 42, 0.94), rgba(10, 11, 26, 0.96));
+      border: 1px solid rgba(126, 247, 255, 0.72);
+      border-left: 4px solid #7ef7ff;
+      border-radius: 4px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), 0 0 24px rgba(126, 247, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 26;
+      animation: visitorSlideIn 0.28s ease-out;
+    }
+
+    .meteor-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .meteor-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      background: rgba(126, 247, 255, 0.14);
+      border: 1px solid #7ef7ff;
+      color: #9bf7ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(126, 247, 255, 0.4);
+    }
+
+    .meteor-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: #7ef7ff;
+      text-transform: uppercase;
+    }
+
+    .meteor-desc {
+      font-family: 'Spectral', serif;
+      font-size: 14px;
+      color: #e9f4ff;
+      line-height: 1.25;
+    }
+
+    .meteor-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .meteor-btn-active {
+      border-color: #7ef7ff !important;
+      color: #a8f8ff !important;
+      box-shadow: 0 0 14px rgba(126, 247, 255, 0.42);
+    }
+
+    /* ---------- QUENCH TEMPERATURE GAUGE & THERMAL SWEET SPOT ---------- */
+    @keyframes quenchSweetPulse {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(126, 247, 255, 0.72), inset 0 0 8px rgba(255, 255, 255, 0.45);
+        filter: brightness(1.0);
+      }
+      50% {
+        box-shadow: 0 0 24px rgba(126, 247, 255, 1.0), 0 0 10px rgba(255, 232, 140, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.78);
+        filter: brightness(1.22);
+      }
+    }
+
+    @keyframes quenchPillPop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .quench-gauge-wrap {
+      width: min(430px, 92vw);
+      background: linear-gradient(180deg, rgba(18, 13, 11, 0.93), rgba(11, 8, 7, 0.94));
+      border: 1.5px solid rgba(88, 216, 255, 0.52);
+      border-radius: 5px;
+      padding: 9px 14px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.74), 0 0 18px rgba(88, 216, 255, 0.16);
+      transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+    }
+
+    .quench-gauge-wrap.approaching {
+      border-color: rgba(255, 209, 102, 0.85);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.76), 0 0 22px rgba(255, 184, 72, 0.36);
+    }
+
+    .quench-gauge-wrap.sweet {
+      border-color: #7ef7ff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), 0 0 30px rgba(126, 247, 255, 0.68), 0 0 14px rgba(255, 232, 140, 0.42);
+      transform: scale(1.025);
+    }
+
+    .quench-gauge-wrap.outcome-perfect {
+      border-color: #ffe88c;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), 0 0 34px rgba(126, 247, 255, 0.82), 0 0 22px rgba(255, 232, 140, 0.72);
+    }
+
+    .quench-gauge-wrap.outcome-hot {
+      border-color: #ff7b3a;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.78), 0 0 24px rgba(255, 115, 48, 0.55);
+    }
+
+    .quench-gauge-wrap.outcome-cold {
+      border-color: #6a9cc7;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78), 0 0 18px rgba(90, 146, 196, 0.4);
+    }
+
+    .quench-gauge-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .quench-temp-readout {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffd166;
+      transition: color 0.1s ease, text-shadow 0.1s ease;
+    }
+
+    .quench-gauge-wrap.approaching .quench-temp-readout {
+      color: #ffea96;
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.7);
+    }
+
+    .quench-gauge-wrap.sweet .quench-temp-readout,
+    .quench-gauge-wrap.outcome-perfect .quench-temp-readout {
+      color: #8cfbff;
+      text-shadow: 0 0 14px rgba(126, 247, 255, 0.92);
+    }
+
+    .quench-status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 3px;
+      background: rgba(255, 168, 68, 0.22);
+      border: 1px solid rgba(255, 196, 102, 0.35);
+      color: #ffd166;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .quench-status-pill.approaching {
+      background: rgba(255, 198, 72, 0.32);
+      border-color: #ffd166;
+      color: #fff3c4;
+    }
+
+    .quench-status-pill.sweet {
+      background: linear-gradient(90deg, #4ae2ff, #fff099);
+      border-color: #ffffff;
+      color: #07131a;
+      box-shadow: 0 0 14px rgba(126, 247, 255, 0.75);
+      animation: quenchPillPop 0.42s ease-in-out infinite;
+    }
+
+    .quench-status-pill.cold {
+      background: rgba(88, 134, 178, 0.34);
+      border-color: rgba(145, 190, 232, 0.4);
+      color: #b7d7f4;
+    }
+
+    .quench-bar-track {
+      position: relative;
+      height: 16px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #1d3550 0%, #2f6c96 28%, #54b8d6 45%, #d96b1f 70%, #ffbe4d 89%, #fff4d2 100%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+      overflow: visible;
+    }
+
+    .quench-bar-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      background: rgba(6, 9, 14, 0.58);
+      border-radius: 0 2px 2px 0;
+      pointer-events: none;
+      transition: left 0.03s linear;
+    }
+
+    .quench-sweet-zone {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      background: linear-gradient(180deg, rgba(126, 247, 255, 0.42), rgba(70, 210, 255, 0.22));
+      border-left: 2px solid #7ef7ff;
+      border-right: 2px solid #7ef7ff;
+      border-top: 1px solid rgba(255, 255, 255, 0.55);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 12px rgba(126, 247, 255, 0.5);
+      pointer-events: none;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .quench-sweet-center {
+      position: absolute;
+      left: 50%;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      margin-left: -1px;
+      background: rgba(255, 244, 184, 0.85);
+      box-shadow: 0 0 6px rgba(255, 232, 140, 0.9);
+      pointer-events: none;
+    }
+
+    .quench-gauge-wrap.approaching .quench-sweet-zone {
+      background: linear-gradient(180deg, rgba(146, 250, 255, 0.54), rgba(255, 224, 128, 0.28));
+      box-shadow: 0 0 16px rgba(126, 247, 255, 0.72);
+    }
+
+    .quench-gauge-wrap.sweet .quench-sweet-zone {
+      background: linear-gradient(180deg, rgba(170, 255, 255, 0.75), rgba(255, 238, 150, 0.45));
+      border-color: #ffffff;
+      animation: quenchSweetPulse 0.45s ease-in-out infinite;
+    }
+
+    .quench-temp-needle {
+      position: absolute;
+      top: -6px;
+      bottom: -6px;
+      width: 5px;
+      margin-left: -2.5px;
+      background: #ffffff;
+      border-radius: 2px;
+      box-shadow: 0 0 10px #ffffff, 0 0 18px rgba(255, 224, 128, 0.95);
+      pointer-events: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .quench-temp-needle::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      transform: translateX(-50%) rotate(45deg);
+      box-shadow: 0 0 10px rgba(255, 240, 170, 0.95);
+    }
+
+    .quench-gauge-wrap.sweet .quench-temp-needle {
+      background: #e8ffff;
+      transform: scaleY(1.16) scaleX(1.15);
+      box-shadow: 0 0 14px #ffffff, 0 0 24px rgba(126, 247, 255, 1.0), 0 0 12px rgba(255, 232, 140, 0.95);
+    }
+
+    .quench-gauge-wrap.sweet .quench-temp-needle::before {
+      background: #8cfbff;
+      box-shadow: 0 0 12px #7ef7ff;
+    }
+
+    .quench-scale-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .quench-scale-labels .sweet-lbl {
+      color: #7ef7ff;
+      font-weight: 700;
+    }
+
+    /* ---------- ARTISAN GUESTBOOK PLAQUES, BLUEPRINTS & TOOLS ---------- */
+    .guestbook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .guestbook-plaque {
+      background: linear-gradient(160deg, rgba(36, 25, 17, 0.94), rgba(18, 12, 9, 0.96));
+      border: 1px solid rgba(222, 140, 62, 0.34);
+      border-left: 3px solid var(--border-bronze);
+      border-radius: 3px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guestbook-plaque.signed {
+      border-color: rgba(255, 198, 102, 0.65);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(255, 188, 72, 0.08);
+    }
+
+    .guestbook-plaque.locked {
+      opacity: 0.72;
+    }
+
+    .guestbook-quote {
+      font-style: italic;
+      font-size: 13px;
+      color: #f3e4cf;
+      line-height: 1.35;
+    }
+
+    .guestbook-sig {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--gold);
+      text-align: right;
+    }
+
+    .guestbook-tool-card {
+      background: rgba(20, 14, 11, 0.9);
+      border: 1px solid rgba(222, 140, 62, 0.32);
+      border-radius: 3px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guestbook-tool-card.equipped {
+      border-color: #7ef7ff;
+      box-shadow: 0 0 16px rgba(126, 247, 255, 0.25);
+    }
+
+    .inspect-trait {
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: #9bf7ff;
+      background: rgba(126, 247, 255, 0.1);
+      border: 1px solid rgba(126, 247, 255, 0.32);
+      border-radius: 2px;
+      padding: 4px 8px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .judgment-popup.celestial {
+      color: #a6f7ff;
+      text-shadow: 0 0 24px rgba(126, 247, 255, 0.95);
+    }
+
+    .judgment-popup.starlight {
+      color: #f3e4ff;
+      text-shadow:
+        0 0 18px rgba(188, 134, 255, 0.95),
+        0 0 36px rgba(122, 224, 255, 0.85),
+        0 0 54px rgba(255, 222, 138, 0.72);
+    }
+
+    /* ---------- CELESTIAL FORGE SPIRIT SIGIL & COSMIC BUFF HUD ---------- */
+    .celestial-hud-anchor {
+      position: fixed;
+      top: 132px;
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 27;
+    }
+
+    .celestial-sigil-btn {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      max-width: min(295px, 84vw);
+      padding: 8px 14px 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: left;
+      color: #f6f0ff;
+      background: linear-gradient(135deg, rgba(32, 18, 68, 0.94) 0%, rgba(56, 24, 108, 0.94) 55%, rgba(22, 54, 96, 0.94) 100%);
+      border: 1px solid rgba(196, 166, 255, 0.88);
+      box-shadow:
+        0 0 24px rgba(154, 108, 255, 0.56),
+        0 0 12px rgba(112, 224, 255, 0.35),
+        0 6px 20px rgba(0, 0, 0, 0.72);
+      animation: celestialSigilPulse 1.8s ease-in-out infinite;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .celestial-sigil-btn:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow:
+        0 0 32px rgba(180, 136, 255, 0.82),
+        0 0 18px rgba(126, 240, 255, 0.52),
+        0 8px 24px rgba(0, 0, 0, 0.78);
+    }
+
+    .celestial-sigil-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff6d6;
+      background: radial-gradient(circle, rgba(224, 198, 255, 0.42) 0%, rgba(108, 68, 210, 0.32) 65%, rgba(22, 16, 48, 0.7) 100%);
+      border: 1px solid rgba(255, 224, 148, 0.85);
+      box-shadow: 0 0 14px rgba(196, 152, 255, 0.75);
+    }
+
+    .celestial-sigil-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .celestial-sigil-kicker {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffe39e;
+    }
+
+    .celestial-sigil-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8f2ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .celestial-sigil-sub {
+      font-family: 'SpaceMono', monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.07em;
+      color: #a4ebff;
+      text-transform: uppercase;
+    }
+
+    @keyframes celestialSigilPulse {
+      0%, 100% {
+        filter: brightness(1.0);
+        border-color: rgba(196, 166, 255, 0.82);
+      }
+      50% {
+        filter: brightness(1.16);
+        border-color: rgba(255, 232, 166, 0.96);
+      }
+    }
+
+    .celestial-buff-card {
+      width: min(272px, 80vw);
+      background: linear-gradient(135deg, rgba(20, 14, 46, 0.92), rgba(14, 24, 52, 0.94));
+      border: 1px solid rgba(176, 148, 255, 0.8);
+      border-left: 3px solid #e6c6ff;
+      border-radius: 5px;
+      padding: 7px 11px;
+      box-shadow: 0 0 20px rgba(146, 108, 255, 0.36), 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .celestial-buff-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #e9d2ff;
+    }
+
+    .celestial-buff-timer {
+      color: #ffe39e;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .celestial-buff-desc {
+      font-family: 'Spectral', serif;
+      font-size: 12.5px;
+      color: #bfefff;
+      margin: 2px 0 5px;
+      line-height: 1.2;
+    }
+
+    .celestial-buff-fill {
+      background: linear-gradient(90deg, #8b5cf6 0%, #6ee7ff 55%, #ffe699 100%);
+      box-shadow: 0 0 10px rgba(164, 146, 255, 0.85);
+    }
+
+    @media (max-width: 720px) {
+      .meteor-banner {
+        top: 56px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .meteor-actions {
+        justify-content: flex-end;
+      }
+      .celestial-hud-anchor {
+        top: auto;
+        bottom: 112px;
+        right: max(10px, env(safe-area-inset-right));
+      }
+    }
+    /* ==================== MYTHIC RUNE ENCHANTING STATION ==================== */
+    .enchant-layout {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 8px 18px 16px;
+      pointer-events: none;
+    }
+    .enchant-panel {
+      width: min(460px, 94vw);
+      max-height: calc(100dvh - 128px);
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(22, 16, 26, 0.94), rgba(14, 10, 18, 0.96));
+      border: 1px solid rgba(196, 146, 255, 0.42);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .essence-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .essence-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 7px;
+      padding: 6px 7px;
+      text-align: center;
+      font-family: 'Space Mono', monospace;
+    }
+    .essence-chip .e-name {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      white-space: normal;
+    }
+    .essence-chip .e-count {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .enchant-blade-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .enchant-blade-pill {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .enchant-blade-pill.active {
+      border-color: var(--gold);
+      background: rgba(255, 198, 92, 0.18);
+      color: #fff6dc;
+    }
+    .enchant-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .enchant-card {
+      background: rgba(26, 20, 32, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .enchant-card.active-enchant {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(255, 200, 92, 0.22);
+    }
+    .enchant-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .enchant-card-title {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .enchant-card-boost {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #ffd98a;
+    }
+    .enchant-card-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.35;
+    }
+    .enchant-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 3px;
+    }
+    .enchant-boost-summary {
+      background: rgba(168, 120, 255, 0.10);
+      border: 1px solid rgba(196, 150, 255, 0.30);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: #e9d8ff;
+      line-height: 1.45;
+    }
+
+    /* ==================== HEIRLOOM GALLERY ROOM ==================== */
+    .gallery-mid {
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 0 18px;
+      pointer-events: none;
+    }
+    .gallery-plaque-card {
+      width: min(370px, 92vw);
+      background: linear-gradient(165deg, rgba(36, 14, 22, 0.94), rgba(18, 10, 14, 0.96));
+      border: 1px solid rgba(232, 184, 92, 0.56);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gallery-provenance {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #ffd57a;
+      text-transform: uppercase;
+    }
+    .gallery-bottom {
+      padding: 10px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .gallery-pillar-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .gallery-pillar-btn {
+      background: linear-gradient(180deg, rgba(44, 16, 24, 0.92), rgba(22, 12, 16, 0.94));
+      border: 1px solid rgba(232, 184, 92, 0.35);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 54px;
+    }
+    .gallery-pillar-btn.active {
+      border-color: #ffd57a;
+      box-shadow: 0 0 16px rgba(255, 206, 102, 0.28);
+    }
+    .gallery-pillar-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      color: #e6b86a;
+      letter-spacing: 0.06em;
+    }
+    .gallery-pillar-name {
+      font-family: 'Spectral', serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: #fff6e4;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .gallery-mount-drawer {
+      background: rgba(18, 12, 16, 0.95);
+      border: 1px solid rgba(232, 184, 92, 0.42);
+      border-radius: 8px;
+      padding: 10px 12px;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+    .gallery-mount-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* ==================== GRAND MASTER SMITH TOURNAMENT ==================== */
+    .tournament-bracket {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 12px;
+    }
+    .bracket-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bracket-col-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #ffd57a;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 213, 122, 0.22);
+      padding-bottom: 4px;
+    }
+    .bracket-match {
+      background: rgba(24, 18, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .bracket-match.player-match {
+      border-color: rgba(255, 200, 92, 0.56);
+      background: rgba(46, 26, 18, 0.88);
+    }
+    .bracket-slot {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--text-dim);
+    }
+    .bracket-slot.winner {
+      color: #ffe299;
+      font-weight: 700;
+    }
+    .tournament-stage-card {
+      background: linear-gradient(155deg, rgba(52, 20, 24, 0.92), rgba(24, 14, 16, 0.94));
+      border: 1px solid rgba(255, 204, 102, 0.48);
+      border-radius: 9px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tournament-trophy-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tournament-trophy-card {
+      background: linear-gradient(160deg, rgba(56, 38, 14, 0.88), rgba(24, 18, 12, 0.92));
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    @media (max-width: 720px) {
+      .gallery-pillar-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tournament-bracket {
+        grid-template-columns: 1fr;
+      }
+      .essence-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* ---------- YOUTUBE PLAYABLES LOADING, PAUSE, ADS & TOAST ---------- */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 130, 40, 0.16) 0%, rgba(16, 10, 8, 0.96) 62%, #090605 100%);
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+
+    #loading-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .yt-loading-emblem {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 190, 96, 0.45);
+      border-top-color: var(--ember);
+      border-right-color: var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      color: var(--gold);
+      box-shadow: 0 0 28px rgba(255, 140, 46, 0.28);
+      animation: ytSpin 1.15s linear infinite;
+    }
+
+    @keyframes ytSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .yt-loading-title {
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(14px, 2vw, 18px);
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .yt-loading-sub {
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 360px;
+    }
+
+    .yt-loading-bar {
+      width: min(280px, 76vw);
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      border: 1px solid rgba(222, 140, 62, 0.3);
+    }
+
+    .yt-loading-bar-fill {
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ember), var(--gold));
+      border-radius: 999px;
+      animation: ytLoadPulse 1.35s ease-in-out infinite;
+    }
+
+    @keyframes ytLoadPulse {
+      0% { transform: translateX(-100%); }
+      50% { transform: translateX(85%); }
+      100% { transform: translateX(220%); }
+    }
+
+    #pause-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(9, 6, 5, 0.82);
+      backdrop-filter: blur(6px);
+    }
+
+    .yt-pause-card {
+      width: min(400px, 92vw);
+      padding: 26px 24px;
+      border-radius: 14px;
+      background: var(--bg-obsidian);
+      border: 1px solid var(--border-bright);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .yt-pause-title {
+      margin: 0;
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+    }
+
+    .yt-pause-sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--cream);
+    }
+
+    .yt-pause-hint {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .forge-btn.ad-reward {
+      border-color: rgba(255, 209, 102, 0.78);
+      background: linear-gradient(135deg, rgba(168, 98, 22, 0.55), rgba(54, 30, 12, 0.88));
+      color: #ffe399;
+    }
+
+    .forge-btn.ad-reward:hover:not(:disabled) {
+      border-color: #fff0b8;
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.32);
+    }
+
+    .forge-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    #yt-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 65;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(18, 12, 9, 0.94);
+      border: 1px solid var(--border-bright);
+      color: var(--gold);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: min(92vw, 440px);
+      text-align: center;
+    }
+
+    #yt-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- INITIAL LOADING OVERLAY (shown for firstFrameReady, hidden strictly before gameReady) -->
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="yt-loading-emblem" aria-hidden="true">⚒</div>
+    <div id="loading-title" class="yt-loading-title">HEATING THE FORGE…</div>
+    <div id="loading-sub" class="yt-loading-sub">Preparing anvil, blades &amp; workshop acoustics</div>
+    <div class="yt-loading-bar" aria-hidden="true">
+      <div class="yt-loading-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- PLATFORM PAUSE OVERLAY (controlled by ytgame.system.onPause / onResume) -->
+  <div id="pause-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="yt-pause-card">
+      <h2 id="pause-title" class="yt-pause-title">PAUSED</h2>
+      <p id="pause-sub" class="yt-pause-sub">Waiting for YouTube to resume the forge</p>
+      <p id="pause-hint" class="yt-pause-hint">Your progress has been saved safely.</p>
+    </div>
+  </div>
+
+  <!-- TRANSIENT SYSTEM / REWARD TOAST -->
+  <div id="yt-toast" role="status" aria-live="polite"></div>
+
+  <!-- TITLE OVERLAY -->
+  <div id="title-overlay" class="overlay">
+    <div class="title-top-bar">
+      <button id="title-badge-pill" class="title-badge-pill" type="button" title="Click to equip Workshop Titles">APPRENTICE SMITH</button>
+      <div id="title-gold-pill" class="gold-pill">350 GOLD</div>
+      <button id="btn-meteor-title" class="forge-btn compact" type="button" title="Watch the Skylight for Midnight Meteor Showers &amp; Celestial Ore">★ METEOR</button>
+      <button id="btn-visitor-title" class="forge-btn compact" type="button" title="Summon or view Traveling Master Artisan">VISITOR</button>
+      <button id="btn-lighting-title" class="forge-btn compact" type="button">LIGHT: MIDNIGHT</button>
+      <button id="btn-acoustics-title" class="forge-btn compact" type="button">ECHO: STONE HALL</button>
+      <button id="btn-ad-gold-title" class="forge-btn compact ad-reward hidden" type="button">AD: +200 GOLD</button>
+      <button id="btn-ad-ore-title" class="forge-btn compact ad-reward hidden" type="button">AD: +2 ORE</button>
+      <button id="btn-mute-title" class="forge-btn compact" type="button">SOUND: ON</button>
+    </div>
+
+    <!-- MIDNIGHT METEOR SHOWER EVENT BANNER -->
+    <div id="meteor-banner" class="meteor-banner hidden" aria-live="polite">
+      <div class="meteor-banner-info">
+        <div class="meteor-icon">☄</div>
+        <div>
+          <div class="meteor-kicker">MIDNIGHT METEOR SHOWER · SKYLIGHT EVENT</div>
+          <div id="meteor-banner-desc" class="meteor-desc">A glowing Celestial Meteorite shard fell beside your anvil! Click the shard or harvest it below.</div>
+        </div>
+      </div>
+      <div class="meteor-actions">
+        <button id="btn-meteor-harvest" class="forge-btn compact primary" type="button">HARVEST ORE (+2)</button>
+        <button id="btn-meteor-forge" class="forge-btn compact hidden" type="button">FORGE CELESTIAL</button>
+        <button id="btn-meteor-close" class="forge-btn compact" type="button">×</button>
+      </div>
+    </div>
+
+    <!-- TRAVELING MASTER ARTISAN ARRIVAL BANNER -->
+    <div id="visitor-banner" class="visitor-banner hidden" aria-live="polite">
+      <div class="visitor-head">
+        <div id="visitor-crest" class="visitor-crest">☀</div>
+        <div class="visitor-id-block">
+          <div class="visitor-kicker">TRAVELING MASTER ARTISAN ARRIVED</div>
+          <div id="visitor-name" class="visitor-name">Master Solarius</div>
+          <div id="visitor-role" class="visitor-role">Sun-Crest Bladesmith · Citadel of the Solar Anvil</div>
+        </div>
+      </div>
+      <div id="visitor-quote" class="visitor-quote">“Let us race to temper a rare weapon!”</div>
+      <div class="visitor-race-box">
+        <div class="visitor-weapon-title">
+          <span id="visitor-weapon">Sunfire Claymore</span>
+          <span id="visitor-status-pill" class="rank-pill rank-S">RARE RACE</span>
+        </div>
+        <div id="visitor-tags" class="visitor-tags"></div>
+        <div id="visitor-rewards" class="visitor-rewards">PRIZE: +650 GOLD · ★ TITLE: SUNFIRE RIVAL</div>
+      </div>
+      <div class="visitor-actions">
+        <button id="btn-visitor-accept" class="forge-btn primary" type="button">ACCEPT RACE</button>
+        <div class="visitor-actions-sub">
+          <button id="btn-visitor-next" class="forge-btn compact" type="button">NEXT</button>
+          <button id="btn-visitor-dismiss" class="forge-btn compact" type="button">LATER</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="title-hero">
+      <div class="title-kicker">Rhythm Blacksmithing · 55 Levels</div>
+      <h1 class="title-main">FORGE SYMPHONY</h1>
+      <p class="title-sub">Strike on the ring. Draw the steel. Temper &amp; engrave the blade.</p>
+    </div>
+
+    <div class="title-controls">
+      <div id="title-metal-chip" class="metal-chip">
+        <span class="dot" style="background:#e88b3a"></span>LV 1 · Apprentice Dirk (90 BPM)
+      </div>
+      <button id="btn-play" class="forge-btn primary" type="button">PLAY</button>
+      <div class="btn-row">
+        <button id="btn-levels" class="forge-btn" type="button">55 Levels</button>
+        <button id="btn-contracts" class="forge-btn" type="button">Contracts</button>
+        <button id="btn-tournament-title" class="forge-btn" type="button">Tournament</button>
+        <button id="btn-enchant-title" class="forge-btn" type="button">Enchant</button>
+        <button id="btn-gallery-title" class="forge-btn" type="button">Gallery</button>
+        <button id="btn-apprentices" class="forge-btn" type="button">Guild</button>
+        <button id="btn-select-metal" class="forge-btn" type="button">Exotic Ores</button>
+        <button id="btn-open-wall" class="forge-btn" type="button">Wall</button>
+        <button id="btn-guestbook-title" class="forge-btn" type="button">Guestbook</button>
+        <button id="btn-trophy-room" class="forge-btn" type="button">Trophies</button>
+        <button id="btn-leaderboard" class="forge-btn" type="button">Scores</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAMEPLAY HUD OVERLAY -->
+  <div id="hud-overlay" class="overlay hidden">
+    <div class="hud-top-wrap">
+      <div class="hud-top">
+        <div class="hud-plate hud-left">
+          <div class="hud-track-row">
+            <span id="hud-metal-name" class="hud-metal">LV 1 · IRON</span>
+            <span id="hud-bpm" class="hud-bpm">90 BPM</span>
+          </div>
+          <div class="bar-track">
+            <div id="hud-progress-fill" class="bar-fill"></div>
+          </div>
+          <div id="hud-apprentices-row" class="hud-apprentices-row hidden">
+            <span id="hud-app-bellows" class="apprentice-hud-chip hidden"></span>
+            <span id="hud-app-ore" class="apprentice-hud-chip hidden"></span>
+            <span id="hud-app-quench" class="apprentice-hud-chip hidden"></span>
+          </div>
+        </div>
+
+        <div class="hud-plate hud-center">
+          <div class="quality-header">
+            <span>BLADE QUALITY</span>
+            <span id="hud-quality-val" class="quality-val">78%</span>
+          </div>
+          <div class="bar-track quality-bar">
+            <div id="hud-quality-fill" class="bar-fill" style="width:78%"></div>
+            <div id="hud-quality-threshold" class="quality-threshold" title="Minimum Temper Quality"></div>
+          </div>
+          <div id="hud-heat-wrap" class="heat-wrap hidden">
+            <div class="heat-header">
+              <span>BLADE HEAT</span>
+              <span id="hud-heat-val">100%</span>
+            </div>
+            <div class="bar-track">
+              <div id="hud-heat-fill" class="bar-fill" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-plate hud-right">
+          <div class="hud-stats">
+            <div class="stat-block">
+              <div class="stat-label">COMBO</div>
+              <div id="hud-combo" class="stat-value">0x</div>
+            </div>
+            <div class="stat-block">
+              <div class="stat-label">SCORE</div>
+              <div id="hud-score" class="stat-value">0</div>
+            </div>
+          </div>
+          <button id="btn-lighting-hud" class="forge-btn compact" type="button" title="Toggle Atmospheric Lighting">TORCH</button>
+          <button id="btn-mute-hud" class="forge-btn compact" type="button">SFX</button>
+          <button id="btn-hud-menu" class="forge-btn compact" type="button">MENU</button>
+        </div>
+      </div>
+
+      <!-- LIVE RIVALRY CONTEST BAR -->
+      <div id="hud-rivalry-bar" class="hud-rivalry-bar hidden">
+        <div class="rivalry-hud-top">
+          <div class="rivalry-side">
+            <span id="hud-rivalry-champ-name" class="rivalry-side-name">CHAMPION</span>
+            <span id="hud-rivalry-champ-score" class="rivalry-side-score">0</span>
+          </div>
+          <div id="hud-rivalry-timer" class="rivalry-timer">24.0s</div>
+          <div class="rivalry-side right">
+            <span id="hud-rivalry-rival-name" class="rivalry-side-name">RIVAL</span>
+            <span id="hud-rivalry-rival-score" class="rivalry-side-score">0</span>
+          </div>
+        </div>
+        <div class="rivalry-tug-track">
+          <div id="hud-rivalry-tug-fill" class="rivalry-tug-fill"></div>
+          <div class="rivalry-tug-mid"></div>
+        </div>
+        <div id="hud-rivalry-target" class="rivalry-target-row hidden">
+          <span id="hud-rivalry-target-label">RARE COMMISSION RACE</span>
+          <span id="hud-rivalry-target-status">QUAL 80%+ · ACC 82%+</span>
+        </div>
+      </div>
+
+      <!-- MYTHICAL FORGE SPIRIT PROMPT & ACTIVE BLESSING TIMER -->
+      <div class="spirit-hud-stack">
+        <button id="hud-spirit-prompt" class="spirit-channel-btn hidden" type="button">
+          ✦ CHANNEL EMBER SPIRIT [E] · 2X ACCURACY
+        </button>
+        <div id="hud-spirit-buff" class="spirit-buff-bar hidden">
+          <div class="spirit-buff-head">
+            <span id="hud-spirit-buff-label">SPIRIT BLESSING: 2X ACCURACY</span>
+            <span id="hud-spirit-buff-timer">9.0s</span>
+          </div>
+          <div class="bar-track">
+            <div id="hud-spirit-buff-fill" class="bar-fill spirit-buff-fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-mid">
+      <div id="hud-surge-banner" class="surge-banner hidden">FORGE SURGE · 1.5X</div>
+      <!-- QUENCH TEMPERATURE GAUGE & THERMAL SWEET SPOT -->
+      <div id="quench-gauge-wrap" class="quench-gauge-wrap hidden">
+        <div class="quench-gauge-head">
+          <span>QUENCH TEMP</span>
+          <span id="quench-temp-readout" class="quench-temp-readout">890°C</span>
+          <span id="quench-status-pill" class="quench-status-pill">SUBMERGE TO COOL</span>
+        </div>
+        <div class="quench-bar-track">
+          <div id="quench-bar-fill" class="quench-bar-fill" style="left:82%"></div>
+          <div id="quench-sweet-zone" class="quench-sweet-zone" style="left:44%;width:24%">
+            <div class="quench-sweet-center"></div>
+          </div>
+          <div id="quench-temp-needle" class="quench-temp-needle" style="left:82%"></div>
+        </div>
+        <div class="quench-scale-labels">
+          <span>COLD (DULL)</span>
+          <span class="sweet-lbl">★ SWEET SPOT (GLEAMING)</span>
+          <span>HOT (BRITTLE)</span>
+        </div>
+      </div>
+      <div id="hud-action-hint" class="action-hint hidden"></div>
+    </div>
+  </div>
+
+  <!-- CELESTIAL FORGE SPIRIT SIGIL & COSMIC BUFF HUD (Visible on Title & Playing during Meteor Showers) -->
+  <div id="celestial-hud-anchor" class="celestial-hud-anchor">
+    <button id="btn-celestial-sigil" class="celestial-sigil-btn hidden" type="button">
+      <span class="celestial-sigil-emblem" aria-hidden="true">✧</span>
+      <span class="celestial-sigil-copy">
+        <span id="celestial-sigil-kicker" class="celestial-sigil-kicker">CELESTIAL SPIRIT · CLICK / E</span>
+        <span id="celestial-sigil-title" class="celestial-sigil-title">Astraea of the Zenith</span>
+        <span id="celestial-sigil-sub" class="celestial-sigil-sub">COSMIC PRECISION · 22s</span>
+      </span>
+    </button>
+
+    <div id="celestial-buff-card" class="celestial-buff-card hidden" aria-live="polite">
+      <div class="celestial-buff-head">
+        <span id="celestial-buff-label">✧ COSMIC PRECISION</span>
+        <span id="celestial-buff-timer" class="celestial-buff-timer">PRIMED</span>
+      </div>
+      <div id="celestial-buff-desc" class="celestial-buff-desc">Wider Perfect timing &amp; +35% Starlight Score</div>
+      <div class="bar-track">
+        <div id="celestial-buff-fill" class="bar-fill celestial-buff-fill" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING JUDGMENT POPUP -->
+  <div id="judgment-popup" class="judgment-popup">PERFECT</div>
+
+  <!-- APPRENTICE CELEBRATION VOICE LINE SPEECH BUBBLES -->
+  <div id="apprentice-cheer-stack" class="cheer-stack" aria-live="polite"></div>
+
+  <!-- MASTER SMITH ACHIEVEMENT UNLOCK TOASTS -->
+  <div id="achievement-toast-stack" class="achievement-toast-stack" aria-live="polite"></div>
+
+  <!-- CUSTOM RUNE ENGRAVING STATION OVERLAY -->
+  <div id="engrave-overlay" class="overlay hidden">
+    <div class="wall-top">
+      <div class="wall-heading">
+        <h2>RUNE ENGRAVING STATION</h2>
+        <div id="engrave-subtitle" class="wall-subtitle">Drag across the blade fuller to etch glowing runes, or choose a sacred pattern</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-engrave-to-enchant" class="forge-btn" type="button">Mythic Enchant</button>
+        <button id="btn-engrave-cancel" class="forge-btn" type="button">Back</button>
+      </div>
+    </div>
+
+    <div class="engrave-dock">
+      <div class="engrave-row">
+        <div class="engrave-group">
+          <span class="engrave-label">RUNE GLOW</span>
+          <div id="engrave-style-row" class="engrave-group"></div>
+        </div>
+        <button id="btn-engrave-clear" class="forge-btn compact" type="button">CLEAR</button>
+      </div>
+      <div class="engrave-row">
+        <div class="engrave-group">
+          <span class="engrave-label">PATTERNS</span>
+          <div id="engrave-preset-row" class="engrave-group"></div>
+        </div>
+        <button id="btn-engrave-save" class="forge-btn primary" type="button">Save &amp; Hang on Wall</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MYTHIC RUNE ENCHANTING STATION OVERLAY -->
+  <div id="enchant-overlay" class="overlay hidden">
+    <div class="wall-top">
+      <div class="wall-heading">
+        <h2>MYTHIC RUNE ENCHANTING STATION</h2>
+        <div id="enchant-subtitle" class="wall-subtitle">Spend rare Meteor Essences to imbue finished blades with elemental glows &amp; passive workshop boosts</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-enchant-meteor" class="forge-btn" type="button">★ Watch Meteors</button>
+        <button id="btn-enchant-back" class="forge-btn" type="button">Back to Anvil</button>
+      </div>
+    </div>
+
+    <div class="enchant-layout">
+      <div class="enchant-panel">
+        <div class="section-kicker" style="margin-top:0">HARVESTED METEOR ESSENCES</div>
+        <div id="enchant-essence-strip" class="essence-strip"></div>
+
+        <div class="section-kicker" style="margin-top:2px">SELECT FINISHED BLADE TO IMBUE</div>
+        <div id="enchant-blade-row" class="enchant-blade-row"></div>
+
+        <div class="section-kicker" style="margin-top:2px">ELEMENTAL RUNE ENCHANTMENTS (COST: 2 ESSENCE)</div>
+        <div id="enchant-grid" class="enchant-grid"></div>
+
+        <div id="enchant-boost-summary" class="enchant-boost-summary"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEIRLOOM GALLERY ROOM OVERLAY -->
+  <div id="gallery-overlay" class="overlay hidden">
+    <div class="wall-top">
+      <div class="wall-heading">
+        <h2>HEIRLOOM GALLERY</h2>
+        <div id="gallery-subtitle" class="wall-subtitle">Velvet-lined display pillars illuminating legendary weapons forged under Midnight Meteor Showers, Artisan Races &amp; Tournaments</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-gallery-enchant" class="forge-btn" type="button">Mythic Enchant</button>
+        <button id="btn-gallery-wall" class="forge-btn" type="button">Weapon Wall</button>
+        <button id="btn-gallery-back" class="forge-btn" type="button">Back to Workshop</button>
+      </div>
+    </div>
+
+    <div class="gallery-mid">
+      <div id="gallery-plaque-card" class="gallery-plaque-card hidden">
+        <div id="gallery-plaque-provenance" class="gallery-provenance">METEOR SHOWER HEIRLOOM</div>
+        <div class="inspect-header">
+          <div id="gallery-plaque-rank" class="inspect-rank rank-S">S</div>
+          <div class="inspect-title-wrap">
+            <h3 id="gallery-plaque-title" class="inspect-title">Astral Cometblade</h3>
+            <div id="gallery-plaque-meta" class="inspect-meta">Celestial Meteorite · Starfall</div>
+          </div>
+        </div>
+        <div id="gallery-plaque-enchant" class="inspect-runes hidden">ENCHANT: SOLAR FLARE RUNE</div>
+        <div id="gallery-plaque-trait" class="inspect-trait hidden">DURABILITY 118 · GLEAMING FINISH</div>
+        <div class="inspect-stats">
+          <div class="inspect-stat">
+            <div class="stat-label">QUALITY</div>
+            <div id="gallery-plaque-quality" class="inspect-stat-val">96%</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">ACCURACY</div>
+            <div id="gallery-plaque-accuracy" class="inspect-stat-val">98%</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">MAX COMBO</div>
+            <div id="gallery-plaque-combo" class="inspect-stat-val">24x</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">SCORE</div>
+            <div id="gallery-plaque-score" class="inspect-stat-val">14,200</div>
+          </div>
+        </div>
+        <div class="inspect-hint">DRAG BLADE TO ROTATE UNDER SPOTLIGHT</div>
+        <div class="inspect-actions">
+          <button id="btn-gallery-mount-swap" class="forge-btn compact primary" type="button">MOUNT / SWAP</button>
+          <button id="btn-gallery-inspect-enchant" class="forge-btn compact" type="button">ENCHANT</button>
+          <button id="btn-gallery-overview" class="forge-btn compact" type="button">ALL PILLARS</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="gallery-bottom">
+      <div id="gallery-mount-drawer" class="gallery-mount-drawer hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span id="gallery-drawer-title" class="section-kicker" style="margin:0">SELECT LEGENDARY WEAPON FOR PILLAR I</span>
+          <button id="btn-gallery-drawer-close" class="forge-btn compact" type="button">DONE</button>
+        </div>
+        <div id="gallery-mount-list" class="gallery-mount-list"></div>
+      </div>
+      <div id="gallery-pillar-bar" class="gallery-pillar-bar"></div>
+    </div>
+  </div>
+
+  <!-- WEAPON WALL OVERLAY -->
+  <div id="wall-overlay" class="overlay hidden">
+    <div class="wall-top">
+      <div class="wall-heading">
+        <h2>WORKSHOP WEAPON WALL</h2>
+        <div id="wall-subtitle" class="wall-subtitle">Forge blades above threshold quality to hang them on your workshop wall</div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-wall-gallery" class="forge-btn" type="button">Heirloom Gallery</button>
+        <button id="btn-wall-trophies" class="forge-btn" type="button">Trophy Room</button>
+        <button id="btn-wall-back" class="forge-btn" type="button">Back to Anvil</button>
+      </div>
+    </div>
+
+    <div class="wall-mid">
+      <div id="blade-inspect-card" class="blade-inspect-card hidden">
+        <div class="inspect-header">
+          <div id="inspect-rank" class="inspect-rank rank-S">S</div>
+          <div class="inspect-title-wrap">
+            <h3 id="inspect-title" class="inspect-title">Damascus Falchion</h3>
+            <div id="inspect-meta" class="inspect-meta">Damascus · Silk &amp; Ember</div>
+          </div>
+        </div>
+        <div id="inspect-finish" class="inspect-finish">Flawless Mirror Temper</div>
+        <div id="inspect-trait" class="inspect-trait hidden">DURABILITY 118 · GLEAMING FINISH</div>
+        <div id="inspect-runes" class="inspect-runes hidden">RUNES: EMBERFIRE · ELDER RUNES</div>
+        <div class="inspect-stats">
+          <div class="inspect-stat">
+            <div class="stat-label">QUALITY</div>
+            <div id="inspect-quality" class="inspect-stat-val">96%</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">ACCURACY</div>
+            <div id="inspect-accuracy" class="inspect-stat-val">98%</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">MAX COMBO</div>
+            <div id="inspect-combo" class="inspect-stat-val">24x</div>
+          </div>
+          <div class="inspect-stat">
+            <div class="stat-label">SCORE</div>
+            <div id="inspect-score" class="inspect-stat-val">14,200</div>
+          </div>
+        </div>
+        <div class="inspect-hint">DRAG BLADE TO TILT · CATCH THE FORGE LIGHT</div>
+        <div class="inspect-actions">
+          <button id="btn-inspect-prev" class="forge-btn compact" type="button">← PREV</button>
+          <button id="btn-inspect-engrave" class="forge-btn compact" type="button">ENGRAVE</button>
+          <button id="btn-inspect-enchant" class="forge-btn compact" type="button">ENCHANT</button>
+          <button id="btn-inspect-close" class="forge-btn compact" type="button">WALL</button>
+          <button id="btn-inspect-next" class="forge-btn compact" type="button">NEXT →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wall-bottom">
+      <div id="wall-empty" class="empty-msg">No blades hung yet. Forge a blade to display it here.</div>
+      <div id="wall-list" class="wall-list"></div>
+    </div>
+  </div>
+
+  <!-- TRACK SUMMARY OVERLAY -->
+  <div id="summary-overlay" class="overlay hidden">
+    <div class="summary-card">
+      <div id="sum-rank" class="summary-rank rank-S">S</div>
+      <h2 id="sum-title" class="summary-title">IRON ARMING SWORD FORGED</h2>
+      <p id="sum-subtitle" class="summary-sub"></p>
+      <div id="sum-award" class="summary-award hidden"></div>
+
+      <div class="summary-stats">
+        <div class="summary-stat">
+          <div class="stat-label">QUALITY</div>
+          <div id="sum-quality" class="summary-stat-val">95%</div>
+        </div>
+        <div class="summary-stat">
+          <div class="stat-label">ACCURACY</div>
+          <div id="sum-accuracy" class="summary-stat-val">96%</div>
+        </div>
+        <div class="summary-stat">
+          <div class="stat-label">MAX COMBO</div>
+          <div id="sum-combo" class="summary-stat-val">18x</div>
+        </div>
+        <div class="summary-stat">
+          <div class="stat-label">SCORE</div>
+          <div id="sum-score" class="summary-stat-val">12,450</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-sum-next" class="forge-btn primary" type="button">Next Level</button>
+        <button id="btn-sum-ad-double" class="forge-btn ad-reward hidden" type="button">AD: 2X GOLD</button>
+        <button id="btn-sum-engrave" class="forge-btn" type="button">Engrave Runes</button>
+        <button id="btn-sum-wall" class="forge-btn" type="button">View Wall</button>
+        <button id="btn-sum-trophies" class="forge-btn" type="button">Trophies</button>
+        <button id="btn-sum-again" class="forge-btn" type="button">Forge Again</button>
+        <button id="btn-sum-menu" class="forge-btn" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 55-LEVEL PROGRESSION MAP MODAL -->
+  <div id="levels-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h2 class="modal-title">FORGE CAMPAIGN · 55 LEVELS</h2>
+        <button id="btn-close-levels" class="forge-btn compact" type="button">CLOSE</button>
+      </div>
+      <div id="levels-progress" class="level-progress-bar">
+        <span>PROGRESSION: LEVEL 1 / 55</span>
+        <span>UNLOCK EXOTIC ORES AS YOU ADVANCE</span>
+      </div>
+      <div id="tier-tabs" class="tier-tabs"></div>
+      <div id="levels-grid" class="levels-grid"></div>
+    </div>
+  </div>
+
+  <!-- MASTER SMITH CHALLENGE CONTRACTS MODAL -->
+  <div id="contracts-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h2 class="modal-title">MASTER SMITH CONTRACTS</h2>
+        <div class="btn-row">
+          <button id="btn-contracts-rivalries" class="forge-btn compact primary" type="button">RIVALRY CONTESTS</button>
+          <button id="btn-close-contracts" class="forge-btn compact" type="button">CLOSE</button>
+        </div>
+      </div>
+      <div id="contracts-titles-bar" class="level-progress-bar">
+        <span>ACTIVE TITLE: APPRENTICE SMITH</span>
+        <span>0 / 6 LEGENDARY CONTRACTS</span>
+      </div>
+      <div id="contracts-list" class="contracts-list"></div>
+    </div>
+  </div>
+
+  <!-- APPRENTICES, UPGRADE TREE, RIVALRIES & WORKSHOP AMBIANCE MODAL -->
+  <div id="apprentices-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h2 class="modal-title">WORKSHOP GUILD</h2>
+        <div class="btn-row">
+          <button id="btn-guild-trophies" class="forge-btn compact" type="button">TROPHY ROOM</button>
+          <button id="btn-close-apprentices" class="forge-btn compact" type="button">CLOSE</button>
+        </div>
+      </div>
+      <div id="apprentices-status-bar" class="level-progress-bar">
+        <span>FORGE GOLD: 350</span>
+        <span>BELLOWS: 0 · ORE BIN: 0 · QUENCH: 0</span>
+      </div>
+      <div id="guild-tabs" class="tier-tabs">
+        <button id="tab-guild-tasks" class="tier-tab active" type="button">APPRENTICES &amp; TASKS</button>
+        <button id="tab-guild-upgrades" class="tier-tab" type="button">UPGRADE TREE</button>
+        <button id="tab-guild-rivalries" class="tier-tab" type="button">RIVALRY CONTESTS</button>
+        <button id="tab-guild-ambiance" class="tier-tab" type="button">LIGHTING, ECHO &amp; TITLES</button>
+      </div>
+
+      <!-- TAB 1: APPRENTICES & AUTOMATED TASKS -->
+      <div id="guild-pane-tasks">
+        <div class="section-kicker">HIRE APPRENTICES &amp; ASSIGN AUTOMATED WORKSHOP TASKS</div>
+        <div id="apprentice-grid" class="apprentice-grid"></div>
+      </div>
+
+      <!-- TAB 2: APPRENTICE GUILD UPGRADE TREE -->
+      <div id="guild-pane-upgrades" class="hidden">
+        <div class="section-kicker">APPRENTICE GUILD UPGRADE TREE · SPEND FORGE GOLD TO UNLOCK TIERED PERKS</div>
+        <div id="guild-upgrade-summary" class="upgrade-summary-bar"></div>
+        <div id="guild-upgrade-tree" class="upgrade-tree-grid"></div>
+      </div>
+
+      <!-- TAB 3: MASTER APPRENTICE RIVALRY CONTESTS -->
+      <div id="guild-pane-rivalries" class="hidden">
+        <div class="section-kicker">TIMED FORGING CONTESTS · WIN LEGENDARY WORKSHOP TITLES</div>
+        <div id="rivalry-matchup-bar" class="rivalry-matchup-bar"></div>
+        <div id="rivalry-grid" class="rivalry-grid"></div>
+      </div>
+
+      <!-- TAB 4: ATMOSPHERIC LIGHTING, ACOUSTICS & TITLES -->
+      <div id="guild-pane-ambiance" class="hidden">
+        <div class="section-kicker">ATMOSPHERIC LIGHTING PRESET</div>
+        <div id="lighting-grid" class="acoustics-grid"></div>
+        <div class="section-kicker">WORKSHOP ACOUSTIC HALL (CLICK TO TEST WEAPON &amp; MATERIAL HAMMER ECHO)</div>
+        <div id="acoustics-live-readout" class="acoustics-live-readout">
+          <span>ACTIVE ECHO: STONE HALL · BALANCED STEEL CLANG · WARM HEARTH THUD</span>
+          <span>RT60 1.42s · DELAY 72ms</span>
+        </div>
+        <div id="acoustics-grid" class="acoustics-grid"></div>
+        <div class="section-kicker">WORKSHOP TITLES &amp; PRESTIGE PERKS (CLICK TO EQUIP)</div>
+        <div id="titles-grid" class="titles-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MASTER SMITH TROPHY ROOM & ACHIEVEMENTS MODAL -->
+  <div id="trophy-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h2 class="modal-title">MASTER SMITH TROPHY ROOM</h2>
+        <div class="btn-row">
+          <button id="btn-trophy-guild-tree" class="forge-btn compact" type="button">UPGRADE TREE</button>
+          <button id="btn-close-trophy" class="forge-btn compact" type="button">CLOSE</button>
+        </div>
+      </div>
+      <div id="trophy-summary-bar" class="trophy-summary-bar"></div>
+      <div id="trophy-tabs" class="tier-tabs">
+        <button id="tab-trophy-plaques" class="tier-tab active" type="button">ACHIEVEMENTS &amp; PLAQUES</button>
+        <button id="tab-trophy-guestbook" class="tier-tab" type="button">ARTISAN GUESTBOOK</button>
+        <button id="tab-trophy-vault" class="tier-tab" type="button">LEGENDARY VAULT</button>
+        <button id="tab-trophy-stats" class="tier-tab" type="button">MASTER LEDGER</button>
+      </div>
+
+      <!-- TAB 1: ACHIEVEMENTS & PLAQUES -->
+      <div id="trophy-pane-plaques">
+        <div class="section-kicker">GRAND MASTER SMITH TOURNAMENT TROPHIES</div>
+        <div id="trophy-tournament-grid" class="tournament-trophy-strip"></div>
+        <div class="section-kicker">EARNED TROPHIES, PLAQUES &amp; TIMING ACHIEVEMENTS</div>
+        <div id="trophy-plaques-grid" class="trophy-grid"></div>
+      </div>
+
+      <!-- TAB 2: ARTISAN GUESTBOOK (SIGNED PLAQUES, RARE BLUEPRINTS & FORGING TOOLS) -->
+      <div id="trophy-pane-guestbook" class="hidden">
+        <div class="section-kicker">SIGNED MASTER SMITH PLAQUES · WIN COMMISSION RACES TO EARN SIGNATURES</div>
+        <div id="guestbook-plaques-grid" class="guestbook-grid"></div>
+        <div class="section-kicker">UNLOCKED RARE WEAPON BLUEPRINTS</div>
+        <div id="guestbook-blueprints-grid" class="guestbook-grid"></div>
+        <div class="section-kicker">UNIQUE FORGING TOOLS (EQUIP FOR WORKSHOP VISUALS &amp; PERKS)</div>
+        <div id="guestbook-tools-grid" class="guestbook-grid"></div>
+      </div>
+
+      <!-- TAB 2: LEGENDARY WEAPONS VAULT -->
+      <div id="trophy-pane-vault" class="hidden">
+        <div class="section-kicker">LEGENDARY WEAPONS CRAFTED UNDER TIGHT TIMING CONSTRAINTS</div>
+        <div id="trophy-vault-grid" class="legendary-vault-grid"></div>
+      </div>
+
+      <!-- TAB 3: MASTER SMITH LEDGER -->
+      <div id="trophy-pane-stats" class="hidden">
+        <div class="section-kicker">LIFETIME FORGE HONORS &amp; WORKSHOP RECORDS</div>
+        <div id="trophy-stats-grid" class="master-stats-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANNUAL GRAND MASTER SMITH TOURNAMENT MODAL -->
+  <div id="tournament-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="tournament-modal-title" class="modal-title">ANNUAL GRAND MASTER SMITH TOURNAMENT</h2>
+          <div id="tournament-modal-sub" class="wall-subtitle">Elite blacksmiths from across the realm gather for timed 3-stage showdowns with roaring crowds &amp; trophies</div>
+        </div>
+        <button id="btn-close-tournament" class="forge-btn compact" type="button">CLOSE</button>
+      </div>
+
+      <div id="tournament-stage-card" class="tournament-stage-card"></div>
+
+      <div class="section-kicker">LIVE TOURNAMENT BRACKET &amp; STANDINGS</div>
+      <div id="tournament-bracket" class="tournament-bracket"></div>
+
+      <div id="tournament-modal-actions" class="btn-row" style="justify-content:flex-end;margin-top:6px;">
+        <button id="btn-tournament-reset" class="forge-btn compact hidden" type="button">NEW TOURNAMENT</button>
+        <button id="btn-tournament-start" class="forge-btn primary" type="button">ENTER QUARTERFINAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELECT METAL / EXOTIC ORES MODAL -->
+  <div id="metal-modal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h2 class="modal-title">FREE FORGE · EXOTIC ORES</h2>
+        <button id="btn-close-metal" class="forge-btn compact" type="button">CLOSE</button>
+      </div>
+      <div id="metal-grid" class="metal-grid"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div id="leaderboard-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">ACCURACY LEADERBOARD</h2>
+        <button id="btn-close-leaderboard" class="forge-btn compact" type="button">CLOSE</button>
+      </div>
+      <div class="lb-total-bar">
+        <span>TOTAL ACCURACY SCORE</span>
+        <strong id="leaderboard-total">0</strong>
+      </div>
+      <div id="leaderboard-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

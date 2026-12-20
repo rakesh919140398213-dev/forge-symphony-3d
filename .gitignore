@@ -1,0 +1,19 @@
+# Dependencies & local tooling
+node_modules/
+.npm/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+*.key
+
+# Temporary archives & build scratch
+*.tmp
+*.bak
