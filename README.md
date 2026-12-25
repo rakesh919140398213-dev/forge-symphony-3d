@@ -8,7 +8,7 @@
 [![YouTube Playables SDK](https://img.shields.io/badge/YouTube%20Playables-SDK%20v1-ff0033?style=for-the-badge&logo=youtube&logoColor=white)](https://developers.google.com/youtube/gaming/playables)
 [![Three.js](https://img.shields.io/badge/Three.js-0.186.1-ffd166?style=for-the-badge&logo=threedotjs&logoColor=140e0a)](https://threejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Bundle Size](https://img.shields.io/badge/Payload-6.53%20MiB-2ea44f?style=for-the-badge)](#-performance--size-optimization)
+[![Bundle Size](https://img.shields.io/badge/Payload-3.76%20MiB-2ea44f?style=for-the-badge)](#-performance--size-optimization)
 [![CSP Ready](https://img.shields.io/badge/Playables%20CSP-0%20Violations-0ea5e9?style=for-the-badge)](#-testing--csp-verification)
 
 <p>
@@ -132,10 +132,10 @@ YouTube Playables enforces a **30 MiB** initial load hard limit (**15 MiB** reco
 
 | Asset Category | Before | After | Reduction |
 | :--- | ---: | ---: | ---: |
-| 15 PBR Textures (`1024×1024` opaque) | 25.90 MB (PNG) | **4.01 MB** (JPEG `q=86` / normal `q=92`, `subsampling=0`) | **-84.5%** |
+| 15 PBR Textures (opaque) | 25.90 MB (`1024×1024` PNG) | **1.24 MiB** (`768×768` albedo JPEG `q=82`, `512×512` normal `q=86` `subsampling=0` / rough `q=80`) | **-95.2%** |
 | JS Bundle (`dist/bundle.js`) | 1.98 MB (CDN + sourcemap) | **1.02 MiB** (self-contained minified + Three.js `0.186.1`) | **-48.5%** |
-| **Total Production Payload** | **30.05 MiB** | **6.53 MiB** | **-78.3%** |
-| **Upload Zip (`DEFLATE` level 9)** | 30.05 MiB | **5.10 MiB** | **-83.0%** |
+| **Total Production Payload** | **30.05 MiB** | **3.76 MiB** | **-87.5%** |
+| **Upload Zip (`DEFLATE` level 9)** | 30.05 MiB | **2.32 MiB** | **-92.3%** |
 
 ---
 
@@ -150,7 +150,7 @@ forge-symphony-3d/
 │   ├── audio/                  # Hearth ambience loop (.mp3)
 │   ├── fonts/                  # Self-hosted Spectral & SpaceMono fonts (.ttf + OFL)
 │   ├── models/                 # 7 GLB 3D assets (anvil, hammer, blades, hearth, bellows, trough, apprentice)
-│   └── textures/               # 15 optimized 1024×1024 PBR JPEG maps (albedo, normal, roughness)
+│   └── textures/               # 15 optimized PBR JPEG maps (768×768 albedo, 512×512 normal/roughness)
 ├── src/
 │   ├── main.ts                 # Game loop, lifecycle, Playables hooks, state machine & ads
 │   ├── ytPlayables.ts          # Safe YouTube Playables SDK v1 wrapper

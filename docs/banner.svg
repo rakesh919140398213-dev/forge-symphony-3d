@@ -110,7 +110,7 @@
   <!-- Subtle bottom pill line -->
   <g font-family="'Courier New', monospace" font-size="12" letter-spacing="2" fill="#ffd166" opacity="0.88">
     <text x="640" y="286" text-anchor="middle">
-      YOUTUBE PLAYABLES SDK v1  &#8226;  THREE.JS 0.186  &#8226;  WEB AUDIO REVERB  &#8226;  6.53 MiB
+      YOUTUBE PLAYABLES SDK v1  &#8226;  THREE.JS 0.186  &#8226;  WEB AUDIO REVERB  &#8226;  3.76 MiB
     </text>
   </g>
 </svg>

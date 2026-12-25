@@ -730,19 +730,28 @@ class ForgeSymphonyGame {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     ytPlayables.firstFrameReady();
 
-    // 2. Load language, cloud save, and 3D models in parallel
+    // 2. Fetch language (non-blocking soft race so slow locale replies never stall gameReady),
+    // while strictly awaiting cloud save hydration & 3D models.
+    const langPromise = ytPlayables.getLanguage().then((langTag) => {
+      setLocaleFromLanguageTag(langTag);
+      applyStaticTranslations();
+      this.ui.setMuted(this.audio.isMuted(), this.platformAudioEnabled);
+      return langTag;
+    });
+
     let save = this.storage.getSave();
     try {
-      const [hydratedSave, langTag] = await Promise.all([
+      const [hydratedSave] = await Promise.all([
         this.storage.hydrate(),
-        ytPlayables.getLanguage(),
+        Promise.race([
+          langPromise,
+          new Promise<string>((resolve) => setTimeout(() => resolve('en'), 600)),
+        ]),
         this.forgeScene.loadModels().catch(() => {
           ytPlayables.logError();
         }),
       ]);
       save = hydratedSave;
-      setLocaleFromLanguageTag(langTag);
-      applyStaticTranslations();
     } catch {
       ytPlayables.logError();
     }
