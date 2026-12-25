@@ -1021,8 +1021,14 @@ class ForgeSymphonyGame {
           this.handleActionStart();
         }
       } else if (e.code === 'Escape') {
-        if (this.screen === 'engrave') {
+        if (this.ui.hasOpenModal()) {
+          this.audio.playUiClick();
+          this.ui.closeModals();
+        } else if (this.screen === 'engrave') {
           this.cancelEngraving();
+        } else if (this.screen === 'enchant' || this.screen === 'gallery') {
+          this.audio.playUiClick();
+          this.returnToTitle();
         } else if (this.screen === 'wall') {
           if (this.inspectedBladeIndex !== null) {
             this.inspectBlade(null);

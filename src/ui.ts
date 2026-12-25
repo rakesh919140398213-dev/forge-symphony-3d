@@ -812,6 +812,18 @@ export class ForgeUI {
     });
   }
 
+  hasOpenModal(): boolean {
+    return (
+      !this.levelsModal.classList.contains('hidden') ||
+      !this.contractsModal.classList.contains('hidden') ||
+      !this.apprenticesModal.classList.contains('hidden') ||
+      !this.trophyModal.classList.contains('hidden') ||
+      !this.tournamentModal.classList.contains('hidden') ||
+      !this.metalModal.classList.contains('hidden') ||
+      !this.leaderboardModal.classList.contains('hidden')
+    );
+  }
+
   closeModals(): void {
     this.levelsModal.classList.add('hidden');
     this.contractsModal.classList.add('hidden');
